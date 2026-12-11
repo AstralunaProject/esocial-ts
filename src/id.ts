@@ -48,6 +48,15 @@ export function inscricaoDoEmpregador({ tpInsc, nrInsc }: Inscricao, naturezaJur
   return { tpInsc, nrInsc: completo ? numero : numero.slice(0, 8) };
 }
 
+/** Número do transmissor como vai no ideTransmissor do lote: CNPJ completo (14) ou CPF (11). */
+export function inscricaoDoTransmissor({ tpInsc, nrInsc }: Inscricao): Inscricao {
+  const numero = limparInscricao(nrInsc);
+  if (tpInsc === 2 ? !/^\d{11}$/.test(numero) : !/^[A-Z0-9]{12}\d{2}$/.test(numero)) {
+    throw new ErroEsocial(`${tpInsc === 2 ? "CPF" : "CNPJ"} do transmissor inválido: ${nrInsc}`);
+  }
+  return { tpInsc, nrInsc: numero };
+}
+
 export interface OpcoesId {
   dataHora?: Date;
   sequencial?: number;

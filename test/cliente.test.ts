@@ -79,6 +79,12 @@ describe("ClienteEsocial", () => {
     assert.match(pedido.corpo, /<consulta><eSocial xmlns="http:\/\/www\.esocial\.gov\.br\/schema\/lote\/eventos\/envio\/consulta\/retornoProcessamento\/v1_0_0"><consultaLoteEventos><protocoloEnvio>1\.2\.202610\.0000000000000000001<\/protocoloEnvio>/);
   });
 
+  it("recusa protocolo que não é só dígitos e pontos antes de montar a consulta", async () => {
+    const antes = recebidos.length;
+    await assert.rejects(cliente().consultarLote("1</protocoloEnvio><x>"), (e: unknown) => e instanceof ErroEsocial && /protocolo de envio inválido/.test(e.message));
+    assert.equal(recebidos.length, antes);
+  });
+
   it("transforma SOAP Fault em ErroEsocial", async () => {
     respostaForcada = `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultcode>s:Client</faultcode><faultstring xml:lang="pt-BR">Certificado inválido</faultstring></s:Fault></s:Body></s:Envelope>`;
     try {

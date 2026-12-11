@@ -165,6 +165,8 @@ export class ClienteEsocial {
 
   /** Consulta o processamento de um lote. Respeite tempoEstimadoConclusao entre as consultas. */
   async consultarLote(protocoloEnvio: string): Promise<RetornoConsulta> {
+    // vai direto no XML da consulta: só os dígitos e pontos que o eSocial devolve (com folga para letras e hífen)
+    if (!/^[0-9A-Za-z.\-]+$/.test(protocoloEnvio)) throw new ErroEsocial(`protocolo de envio inválido: ${JSON.stringify(protocoloEnvio)}`);
     const consulta = `<eSocial xmlns="${NS_CONSULTA}"><consultaLoteEventos><protocoloEnvio>${protocoloEnvio}</protocoloEnvio></consultaLoteEventos></eSocial>`;
     const resposta = await this.#postar(
       this.#enderecos.consulta,

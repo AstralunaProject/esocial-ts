@@ -1,6 +1,6 @@
 import { ErroEsocial } from "./erros.ts";
 import { codigoDoEvento, idDoEvento } from "./evento.ts";
-import { inscricaoDoEmpregador, type Inscricao } from "./id.ts";
+import { inscricaoDoEmpregador, inscricaoDoTransmissor, type Inscricao } from "./id.ts";
 
 export const NAMESPACE_LOTE = "http://www.esocial.gov.br/schema/lote/eventos/envio/v1_1_1";
 export const MAX_EVENTOS_POR_LOTE = 50;
@@ -36,7 +36,7 @@ export function montarLote({ grupo, empregador, transmissor, eventos, naturezaJu
     throw new ErroEsocial(`o lote aceita no máximo ${MAX_EVENTOS_POR_LOTE} eventos (recebeu ${eventos.length})`);
   }
   const ideEmpregador = inscricaoDoEmpregador(empregador, naturezaJuridica);
-  const ideTransmissor = { tpInsc: transmissor.tpInsc, nrInsc: transmissor.nrInsc.replace(/[.\/\-\s]/g, "").toUpperCase() };
+  const ideTransmissor = inscricaoDoTransmissor(transmissor);
 
   const vistos = new Set<string>();
   const itens = eventos.map((bruto, i) => {

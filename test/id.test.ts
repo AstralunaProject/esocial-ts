@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ErroEsocial } from "../src/erros.ts";
-import { criarGeradorDeId, gerarIdEvento, inscricaoDoEmpregador } from "../src/id.ts";
+import { criarGeradorDeId, gerarIdEvento, inscricaoDoEmpregador, inscricaoDoTransmissor } from "../src/id.ts";
 
 const quando = new Date("2014-02-02T15:42:47Z");
 
@@ -63,5 +63,18 @@ describe("inscricaoDoEmpregador", () => {
     assert.deepEqual(inscricaoDoEmpregador({ tpInsc: 1, nrInsc: "12.ABC.345/01DE-35" }), { tpInsc: 1, nrInsc: "12ABC345" });
     assert.deepEqual(inscricaoDoEmpregador({ tpInsc: 2, nrInsc: "123.456.789-09" }), { tpInsc: 2, nrInsc: "12345678909" });
     assert.deepEqual(inscricaoDoEmpregador({ tpInsc: 1, nrInsc: "12ABC34501DE35" }, "1015"), { tpInsc: 1, nrInsc: "12ABC34501DE35" });
+  });
+});
+
+describe("inscricaoDoTransmissor", () => {
+  it("aceita CNPJ completo e CPF, sem pontuação", () => {
+    assert.deepEqual(inscricaoDoTransmissor({ tpInsc: 1, nrInsc: "12.abc.345/01de-35" }), { tpInsc: 1, nrInsc: "12ABC34501DE35" });
+    assert.deepEqual(inscricaoDoTransmissor({ tpInsc: 2, nrInsc: "123.456.789-09" }), { tpInsc: 2, nrInsc: "12345678909" });
+  });
+
+  it("recusa número incompleto ou com caracteres que iriam crus para o XML", () => {
+    assert.throws(() => inscricaoDoTransmissor({ tpInsc: 1, nrInsc: "12ABC345" }), ErroEsocial);
+    assert.throws(() => inscricaoDoTransmissor({ tpInsc: 2, nrInsc: "1234567890A" }), ErroEsocial);
+    assert.throws(() => inscricaoDoTransmissor({ tpInsc: 1, nrInsc: "11222333000181</nrInsc><x>" }), /CNPJ do transmissor inválido/);
   });
 });
