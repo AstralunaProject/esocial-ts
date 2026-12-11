@@ -16,6 +16,22 @@ export interface Certificado {
   validoAte: Date;
 }
 
+/** Dados públicos de um certificado: os que vão no evento assinado e os que identificam quem assinou. */
+export type DadosCertificado = Pick<Certificado, "certificadoPem" | "certificadoBase64" | "titular" | "documento" | "validoDe" | "validoAte">;
+
+export function dadosDoCertificado(certificado: forge.pki.Certificate): DadosCertificado {
+  const titular = String(certificado.subject.getField("CN")?.value ?? "");
+  const der = forge.asn1.toDer(forge.pki.certificateToAsn1(certificado)).getBytes();
+  return {
+    certificadoPem: forge.pki.certificateToPem(certificado),
+    certificadoBase64: forge.util.encode64(der),
+    titular,
+    documento: /:([A-Z0-9]{12}\d{2}|\d{11})$/.exec(titular)?.[1] ?? null,
+    validoDe: certificado.validity.notBefore,
+    validoAte: certificado.validity.notAfter,
+  };
+}
+
 function bagsDe(p12: forge.pkcs12.Pkcs12Pfx, tipo: string) {
   return p12.getBags({ bagType: tipo })[tipo] ?? [];
 }
@@ -39,19 +55,5 @@ export function carregarCertificado(pfx: Buffer, senha: string): Certificado {
   const doTitular = certificados.find((c) => forge.pki.publicKeyToPem(c.publicKey) === forge.pki.publicKeyToPem(publica));
   if (!doTitular) throw new ErroEsocial("nenhum certificado do arquivo corresponde à chave privada");
 
-  const titular = String(doTitular.subject.getField("CN")?.value ?? "");
-  const documento = /:([A-Z0-9]{12}\d{2}|\d{11})$/.exec(titular)?.[1] ?? null;
-  const der = forge.asn1.toDer(forge.pki.certificateToAsn1(doTitular)).getBytes();
-
-  return {
-    pfx,
-    senha,
-    chavePrivadaPem: forge.pki.privateKeyToPem(chave),
-    certificadoPem: forge.pki.certificateToPem(doTitular),
-    certificadoBase64: forge.util.encode64(der),
-    titular,
-    documento,
-    validoDe: doTitular.validity.notBefore,
-    validoAte: doTitular.validity.notAfter,
-  };
+  return { pfx, senha, chavePrivadaPem: forge.pki.privateKeyToPem(chave), ...dadosDoCertificado(doTitular) };
 }

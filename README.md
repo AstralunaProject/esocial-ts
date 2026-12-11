@@ -78,7 +78,7 @@ for (const e of retorno.eventos) console.log(e.id, e.cdResposta, e.nrRecibo, e.o
 | XML | `montarEvento` | Namespace da versão, sem declaração, sem comentários, sem espaços entre tags; tags vazias omitidas (MOD §6.2 e §7.9.10) |
 | Validação | `validarEvento`, `validarLote` | XSDs oficiais via libxml2 em WebAssembly, sem binário nativo. Mensagens legíveis: `Element 'indCoop': This element is not expected. Expected is ( classTrib ).` |
 | Certificado | `carregarCertificado` | A1 `.pfx`/`.p12`, inclusive PKCS#12 legado (3DES/RC2). Extrai titular, CNPJ/CPF e validade |
-| Assinatura | `assinarEvento`, `verificarAssinatura` | MOD §6.7: XMLDSig enveloped, C14N, RSA-SHA256, SHA-256, `Reference URI=""`, só `X509Certificate` no `KeyInfo` |
+| Assinatura | `assinarEvento`, `verificarAssinatura`, `certificadoDaAssinatura` | MOD §6.7: XMLDSig enveloped, C14N, RSA-SHA256, SHA-256, `Reference URI=""`, só `X509Certificate` no `KeyInfo`. A verificação pode exigir o CNPJ/CPF ou o certificado de quem assinou |
 | Lote | `montarLote` | Até 50 eventos, mesmo grupo e empregador, sem Id repetido. Os eventos assinados entram byte a byte, sem reserializar |
 | Envio | `ClienteEsocial` | SOAP 1.1 conforme os WSDLs, TLS mútuo, limite de 750 kB, retorno com protocolo, recibos e ocorrências |
 
@@ -92,6 +92,18 @@ Duas decisões evitam o erro 142 ("assinatura inválida"):
 
 - os eventos não são reformatados depois de assinados;
 - o envelope SOAP usa só namespaces padrão, sem prefixos. Com C14N inclusivo, um `xmlns:soap` declarado no envelope "vazaria" para a canonicalização do evento.
+
+### Conferindo quem assinou
+
+`verificarAssinatura(xml)` prova que o evento não mudou depois de assinado, mas aceita qualquer certificado, até um autoassinado. Para saber quem assinou, diga quem você espera:
+
+```ts
+verificarAssinatura(xml, { documento: "12.ABC.345/01DE-35" }); // CNPJ completo, CNPJ base ou CPF do titular
+verificarAssinatura(xml, { certificado });                     // exatamente este certificado
+certificadoDaAssinatura(xml); // { titular, documento, validoDe, validoAte, ... } do certificado embutido
+```
+
+O `documento` vem do nome do titular, que qualquer certificado autoassinado pode copiar. Quando você tem o certificado, prefira `{ certificado }`. A cadeia ICP-Brasil não é conferida aqui: quem confere é o eSocial, na recepção.
 
 ## Montando eventos
 

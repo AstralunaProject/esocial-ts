@@ -1,5 +1,5 @@
-export { assinarEvento, verificarAssinatura } from "./assinatura.ts";
-export { carregarCertificado, type Certificado } from "./certificado.ts";
+export { assinarEvento, certificadoDaAssinatura, verificarAssinatura, type AssinanteEsperado } from "./assinatura.ts";
+export { carregarCertificado, type Certificado, type DadosCertificado } from "./certificado.ts";
 export {
   ClienteEsocial,
   type Ambiente,
